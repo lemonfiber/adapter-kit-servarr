@@ -1,6 +1,6 @@
 use lemonfiber_fixtures::http::{Answer, Fake};
 use lemonfiber_ports::service::{
-    CustomFormat, CustomFormats, Failure, FormatScore, Matched, Scored, ScoredProfile,
+    CustomFormat, CustomFormats, FormatScore, Matched, Scored, ScoredProfile,
 };
 
 use crate::testing::{api, asked, films, music, television};
@@ -103,21 +103,41 @@ async fn a_release_is_matched_against_the_formats_and_the_profile_of_what_it_par
 }
 
 #[tokio::test]
-async fn a_curator_of_music_answers_every_one_unsupported() {
-    let fake = Fake::always(Answer::reply(200, "[]"));
+async fn a_curator_of_music_reads_removes_and_matches_as_the_others_do() {
+    let fake = Fake::by_path(vec![
+        ("/customformat/3", Answer::reply(200, "")),
+        ("/customformat", Answer::reply(200, FORMATS)),
+        ("/qualityprofile", Answer::reply(200, PROFILES)),
+        (
+            "/parse",
+            Answer::reply(
+                200,
+                r#"{"title":"Artist - Album (2024) [FLAC]","customFormats":[{"id":2,"name":"x265"}],"artist":{"qualityProfileId":4}}"#,
+            ),
+        ),
+    ]);
     let curator = music(&fake);
 
-    assert!(matches!(
-        curator.custom_formats().await,
-        Err(Failure::Unsupported { .. })
-    ));
-    assert!(matches!(
-        curator.remove_custom_format(1).await,
-        Err(Failure::Unsupported { .. })
-    ));
-    assert!(matches!(
-        curator.matched("Album").await,
-        Err(Failure::Unsupported { .. })
-    ));
-    assert!(asked(&fake).is_empty());
+    let scored = curator.custom_formats().await.ok();
+    let removed = curator.remove_custom_format(3).await;
+    let matched = curator.matched("Artist - Album (2024) [FLAC]").await;
+
+    assert_eq!(scored.map(|scored| scored.profiles.len()), Some(1));
+    assert!(removed.is_ok(), "{removed:?}");
+    assert_eq!(
+        matched.ok(),
+        Some(Matched {
+            formats: vec!["x265".to_owned()],
+            profile: Some(4),
+        })
+    );
+    assert_eq!(
+        asked(&fake),
+        [
+            api("/customformat"),
+            api("/qualityprofile"),
+            api("/customformat/3"),
+            api("/parse?title=Artist+-+Album+%282024%29+%5BFLAC%5D"),
+        ]
+    );
 }

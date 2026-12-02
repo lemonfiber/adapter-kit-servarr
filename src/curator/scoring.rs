@@ -3,7 +3,6 @@
 
 use async_trait::async_trait;
 use lemonfiber_adapter_kit::endpoint::form_encoded;
-use lemonfiber_ports::media::TitleKind;
 use lemonfiber_ports::service::{
     CustomFormat, CustomFormats, Failure, FormatScore, Matched, Scored, ScoredProfile,
 };
@@ -20,8 +19,6 @@ const THE_CUSTOM_FORMATS: &str = "the custom formats";
 const THE_RELEASE_PARSED: &str = "the release, parsed";
 
 const TITLE: &str = "title";
-
-const NOT_READ: &str = "its custom formats are not read";
 
 #[derive(Deserialize)]
 struct Format {
@@ -62,6 +59,8 @@ struct Parsed {
     series: Option<Profiled>,
     #[serde(default)]
     movie: Option<Profiled>,
+    #[serde(default)]
+    artist: Option<Profiled>,
 }
 
 #[derive(Deserialize)]
@@ -71,20 +70,9 @@ struct Profiled {
     quality_profile_id: Option<u32>,
 }
 
-impl<M: Music> Curator<M> {
-    fn scoring(&self) -> Result<(), Failure> {
-        if self.files.kind == TitleKind::Music {
-            Err(self.servarr.unsupported(NOT_READ))
-        } else {
-            Ok(())
-        }
-    }
-}
-
 #[async_trait]
 impl<M: Music> CustomFormats for Curator<M> {
     async fn custom_formats(&self) -> Result<Scored, Failure> {
-        self.scoring()?;
         let formats: Vec<Format> = self
             .servarr
             .read(CUSTOM_FORMATS, THE_CUSTOM_FORMATS)
@@ -132,14 +120,12 @@ impl<M: Music> CustomFormats for Curator<M> {
     }
 
     async fn remove_custom_format(&self, id: u32) -> Result<(), Failure> {
-        self.scoring()?;
         self.servarr
             .removed(&format!("{CUSTOM_FORMATS}/{id}"))
             .await
     }
 
     async fn matched(&self, release: &str) -> Result<Matched, Failure> {
-        self.scoring()?;
         let query = form_encoded(&[(TITLE, release)]);
         let parsed: Parsed = self
             .servarr
@@ -155,6 +141,7 @@ impl<M: Music> CustomFormats for Curator<M> {
             profile: parsed
                 .series
                 .or(parsed.movie)
+                .or(parsed.artist)
                 .and_then(|title| title.quality_profile_id),
         })
     }
