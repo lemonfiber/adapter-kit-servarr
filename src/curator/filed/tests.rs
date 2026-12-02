@@ -429,6 +429,23 @@ async fn a_kind_it_does_not_file_is_refused_as_unsupported_before_anything_is_as
         books.titles(TitleKind::Books).await,
         "it files no book"
     ));
+    for kind in [
+        TitleKind::Comics,
+        TitleKind::Audiobooks,
+        TitleKind::Podcasts,
+    ] {
+        let filing = curator(
+            &fake,
+            Files {
+                kind,
+                ..Files::MUSIC
+            },
+        );
+        assert!(unsupported(
+            filing.titles(kind).await,
+            &format!("it files no {}", kind.noun())
+        ));
+    }
     assert!(unsupported(
         music(&fake).downloading(TitleKind::Tv).await,
         "it files no series"

@@ -22,6 +22,7 @@ mod pipeline;
 mod pulling;
 mod queue;
 mod releases;
+mod scoring;
 mod wire;
 
 use filed::Filed;

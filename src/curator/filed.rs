@@ -34,7 +34,9 @@ impl Filed {
             TitleKind::Tv => Some(Self::Video(Kind::Tv)),
             TitleKind::Movies => Some(Self::Video(Kind::Movies)),
             TitleKind::Music => Some(Self::Album),
-            TitleKind::Books => None,
+            TitleKind::Books | TitleKind::Comics | TitleKind::Audiobooks | TitleKind::Podcasts => {
+                None
+            }
         }
     }
 
