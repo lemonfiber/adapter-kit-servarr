@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use async_trait::async_trait;
 use lemonfiber_manifest::ApiKind;
-use lemonfiber_ports::media::TitleKind;
+use lemonfiber_ports::media::{Kind, TitleKind};
 use lemonfiber_ports::service::stage::{Outcome, Stage, HISTORY_HORIZON};
 use lemonfiber_ports::service::{
     Failure, FoundItem, ItemPart, Pipeline, QueueItem, StuckItem, TraceEvent,
@@ -10,6 +10,7 @@ use lemonfiber_ports::service::{
 use lemonfiber_ports::Instant;
 use serde::Deserialize;
 
+use super::filed::Filed;
 use super::queue::is_stuck;
 use super::{newest_history, Curator, Music, THE_EPISODES, THE_HISTORY, THE_LIBRARY};
 
@@ -25,6 +26,33 @@ struct LibraryItem {
     release_date: Option<String>,
     #[serde(default)]
     monitored: bool,
+    #[serde(default)]
+    has_file: Option<bool>,
+    #[serde(default)]
+    statistics: Option<Statistics>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Statistics {
+    #[serde(default)]
+    episode_file_count: Option<u64>,
+    #[serde(default)]
+    track_file_count: Option<u64>,
+}
+
+fn on_disk(kind: Filed, item: &LibraryItem) -> Option<bool> {
+    let counted = |field: fn(&Statistics) -> Option<u64>| {
+        item.statistics
+            .as_ref()
+            .and_then(field)
+            .map(|files| files > 0)
+    };
+    match kind {
+        Filed::Video(Kind::Movies) => item.has_file,
+        Filed::Video(Kind::Tv) => counted(|statistics| statistics.episode_file_count),
+        Filed::Album => counted(|statistics| statistics.track_file_count),
+    }
 }
 
 #[derive(Deserialize)]
@@ -75,6 +103,7 @@ impl<M: Music> Pipeline for Curator<M> {
         Ok(items
             .into_iter()
             .map(|item| FoundItem {
+                has_file: on_disk(kind, &item),
                 id: item.id,
                 title: item.title,
                 year: kind
