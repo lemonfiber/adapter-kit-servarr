@@ -5,7 +5,7 @@ use lemonfiber_ports::service::stage::{Outcome, Stage, HISTORY_HORIZON};
 use lemonfiber_ports::service::{FoundItem, ItemPart, Pipeline, QueueItem, StuckItem, TraceEvent};
 use lemonfiber_ports::Instant;
 
-use crate::testing::{api, asked, films, television};
+use crate::testing::{api, asked, films, music, television};
 
 const LIBRARY: &str = r#"[
     {"id":1,"title":"Big Buck Bunny","year":2008,"monitored":true},
@@ -44,6 +44,7 @@ async fn items_are_found_in_the_library_by_their_title_whatever_its_case() {
             title: "Big Buck Bunny".to_owned(),
             year: Some(2008),
             monitored: true,
+            has_file: None,
         }])
     );
     assert_eq!(asked(&fake), [api("/movie")]);
@@ -309,4 +310,35 @@ async fn what_cannot_be_read_is_a_failure() {
     assert!(curator.item_history(TitleKind::Tv, 7).await.is_err());
     assert!(curator.item_queue(TitleKind::Tv, 7).await.is_err());
     assert!(curator.stuck_items(TitleKind::Tv).await.is_err());
+}
+
+#[tokio::test]
+async fn the_library_says_whether_a_file_of_each_item_is_on_disk_as_its_upstream_counts_them() {
+    let series = r#"[
+        {"id":1,"title":"Breaking Bad","statistics":{"episodeFileCount":1,"episodeCount":62}},
+        {"id":2,"title":"Sintel","statistics":{"episodeFileCount":0,"episodeCount":1}},
+        {"id":3,"title":"Tears of Steel","statistics":null}
+    ]"#;
+    let movies = r#"[
+        {"id":1,"title":"The Matrix","hasFile":true,"statistics":{"movieFileCount":1}},
+        {"id":2,"title":"Sintel","hasFile":false,"statistics":{"movieFileCount":0}},
+        {"id":3,"title":"Tears of Steel","statistics":{"movieFileCount":1}}
+    ]"#;
+    let albums = r#"[
+        {"id":1,"title":"Kid A","statistics":{"trackFileCount":1,"trackCount":23}},
+        {"id":2,"title":"Amnesiac","statistics":{"trackFileCount":0,"trackCount":11}},
+        {"id":3,"title":"Hail to the Thief"}
+    ]"#;
+    let on_disk = |library: Result<Vec<FoundItem>, _>| {
+        library
+            .ok()
+            .map(|all| all.into_iter().map(|one| one.has_file).collect::<Vec<_>>())
+    };
+    let told = Some(vec![Some(true), Some(false), None]);
+    let tv = Fake::always(Answer::reply(200, series));
+    assert_eq!(on_disk(television(&tv).library(TitleKind::Tv).await), told);
+    let film = Fake::always(Answer::reply(200, movies));
+    assert_eq!(on_disk(films(&film).library(TitleKind::Movies).await), told);
+    let album = Fake::always(Answer::reply(200, albums));
+    assert_eq!(on_disk(music(&album).library(TitleKind::Music).await), told);
 }

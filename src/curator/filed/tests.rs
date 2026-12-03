@@ -38,12 +38,14 @@ async fn the_library_of_music_is_every_album_by_its_own_id_and_the_year_it_came_
                 title: "Kind of Blue".to_owned(),
                 year: Some(1959),
                 monitored: true,
+                has_file: Some(true),
             },
             FoundItem {
                 id: 8,
                 title: "Bitches Brew".to_owned(),
                 year: None,
                 monitored: false,
+                has_file: None,
             },
         ])
     );
