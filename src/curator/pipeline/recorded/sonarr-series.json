@@ -1,0 +1,112 @@
+[
+  {
+    "added": "2026-12-04T00:16:44Z",
+    "alternateTitles": [
+      {
+        "seasonNumber": -1,
+        "title": "Firefly - Der Aufbruch der Serenity"
+      }
+    ],
+    "certification": "TV-14",
+    "cleanTitle": "firefly",
+    "ended": true,
+    "firstAired": "2002-09-20T00:00:00Z",
+    "genres": [
+      "Adventure",
+      "Drama",
+      "Science Fiction"
+    ],
+    "id": 1,
+    "images": [
+      {
+        "coverType": "banner",
+        "remoteUrl": "https://artworks.thetvdb.com/banners/graphical/7097-g.jpg",
+        "url": "/MediaCover/1/banner.jpg?lastWrite=639319402048348847"
+      },
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://artworks.thetvdb.com/banners/posters/78874-2.jpg",
+        "url": "/MediaCover/1/poster.jpg?lastWrite=639319402049058857"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://artworks.thetvdb.com/banners/fanart/original/78874-5.jpg",
+        "url": "/MediaCover/1/fanart.jpg?lastWrite=639319402049408861"
+      },
+      {
+        "coverType": "clearlogo",
+        "remoteUrl": "https://artworks.thetvdb.com/banners/v4/series/78874/clearlogo/611b6261b69a7.png",
+        "url": "/MediaCover/1/clearlogo.png?lastWrite=639319402049648865"
+      }
+    ],
+    "imdbId": "tt0303461",
+    "languageProfileId": 1,
+    "lastAired": "2003-07-28T00:00:00Z",
+    "monitorNewItems": "all",
+    "monitored": false,
+    "network": "FOX",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "overview": "In the far-distant future, Captain Malcolm \"Mal\" Reynolds is a renegade former brown-coat sergeant, now turned smuggler & rogue, who is the commander of a small spacecraft, with a loyal hand-picked crew made up of the first mate, Zoe Warren; the pilot Hoban \"Wash\" Washburn; the gung-ho grunt Jayne Cobb; the engineer Kaylee Frye; the fugitives Dr. Simon Tam and his psychic sister River. Together, they travel the far reaches of space in search of food, money, and anything to live on.",
+    "path": "/tv/Firefly",
+    "previousAiring": "2003-07-28T04:00:00Z",
+    "qualityProfileId": 1,
+    "ratings": {
+      "value": 8.9,
+      "votes": 305980
+    },
+    "rootFolderPath": "/tv",
+    "runtime": 48,
+    "seasonFolder": false,
+    "seasons": [
+      {
+        "monitored": false,
+        "seasonNumber": 0,
+        "statistics": {
+          "episodeCount": 0,
+          "episodeFileCount": 0,
+          "percentOfEpisodes": 0,
+          "releaseGroups": [],
+          "sizeOnDisk": 0,
+          "totalEpisodeCount": 6
+        }
+      },
+      {
+        "monitored": true,
+        "seasonNumber": 1,
+        "statistics": {
+          "episodeCount": 14,
+          "episodeFileCount": 0,
+          "percentOfEpisodes": 0,
+          "previousAiring": "2003-07-28T04:00:00Z",
+          "releaseGroups": [],
+          "sizeOnDisk": 0,
+          "totalEpisodeCount": 14
+        }
+      }
+    ],
+    "seriesType": "standard",
+    "sortTitle": "firefly",
+    "statistics": {
+      "episodeCount": 14,
+      "episodeFileCount": 0,
+      "percentOfEpisodes": 0,
+      "releaseGroups": [],
+      "seasonCount": 1,
+      "sizeOnDisk": 0,
+      "totalEpisodeCount": 20
+    },
+    "status": "ended",
+    "tags": [],
+    "title": "Firefly",
+    "titleSlug": "firefly",
+    "tmdbId": 1437,
+    "tvMazeId": 180,
+    "tvRageId": 3548,
+    "tvdbId": 78874,
+    "useSceneNumbering": false,
+    "year": 2002
+  }
+]

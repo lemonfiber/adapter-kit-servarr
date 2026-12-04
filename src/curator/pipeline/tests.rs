@@ -32,6 +32,70 @@ async fn the_library_says_each_item_and_the_year_it_came_out_where_known() {
 }
 
 #[tokio::test]
+async fn the_library_answers_each_items_catalogue_reference_where_the_curator_holds_one() {
+    let series = Fake::always(Answer::reply(
+        200,
+        r#"[{"id":1,"title":"Firefly","tvdbId":78874,"tmdbId":1437},{"id":2,"title":"Pilot","tvdbId":0},{"id":3,"title":"Unmatched"}]"#,
+    ));
+    let films_held = Fake::always(Answer::reply(
+        200,
+        r#"[{"id":1,"title":"Sintel","tmdbId":45745,"tvdbId":5},{"id":2,"title":"Unmatched","tmdbId":0}]"#,
+    ));
+    let referenced = |found: Result<Vec<FoundItem>, _>| {
+        found.ok().map(|all| {
+            all.into_iter()
+                .map(|one| (one.id, one.reference))
+                .collect::<Vec<_>>()
+        })
+    };
+
+    assert_eq!(
+        referenced(television(&series).library(TitleKind::Tv).await),
+        Some(vec![(1, Some(78_874)), (2, None), (3, None)])
+    );
+    assert_eq!(
+        referenced(films(&films_held).library(TitleKind::Movies).await),
+        Some(vec![(1, Some(45_745)), (2, None)])
+    );
+}
+
+/// `GET /api/v3/series` as the pinned Sonarr 4.0.20.3014 answered it holding one series:
+/// `lscr.io/linuxserver/sonarr@sha256:dffc730adcb8b4f4342792fbb27fcad9c62fb8660523f2aeb082416980d7fe0c`.
+const SONARR_SERIES: &str = include_str!("recorded/sonarr-series.json");
+
+/// `GET /api/v3/movie` as the pinned Radarr 7.0.3.10918 answered it holding one film:
+/// `lscr.io/linuxserver/radarr@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7`.
+const RADARR_MOVIES: &str = include_str!("recorded/radarr-movie.json");
+
+#[tokio::test]
+async fn the_pinned_curators_answer_a_series_by_its_tvdb_id_and_a_film_by_its_tmdb_id() {
+    let series = Fake::always(Answer::reply(200, SONARR_SERIES));
+    let held_films = Fake::always(Answer::reply(200, RADARR_MOVIES));
+
+    assert!(television(&series)
+        .library(TitleKind::Tv)
+        .await
+        .is_ok_and(|all| all.iter().map(|one| one.reference).eq([Some(78_874)])));
+    assert!(films(&held_films)
+        .library(TitleKind::Movies)
+        .await
+        .is_ok_and(|all| all.iter().map(|one| one.reference).eq([Some(45_745)])));
+}
+
+#[tokio::test]
+async fn an_album_answers_no_catalogue_reference() {
+    let fake = Fake::always(Answer::reply(
+        200,
+        r#"[{"id":7,"title":"Kind of Blue","tvdbId":1,"tmdbId":2}]"#,
+    ));
+
+    assert!(music(&fake)
+        .library(TitleKind::Music)
+        .await
+        .is_ok_and(|all| all.iter().all(|one| one.reference.is_none())));
+}
+
+#[tokio::test]
 async fn items_are_found_in_the_library_by_their_title_whatever_its_case() {
     let fake = Fake::always(Answer::reply(200, LIBRARY));
     assert_eq!(
@@ -45,6 +109,7 @@ async fn items_are_found_in_the_library_by_their_title_whatever_its_case() {
             year: Some(2008),
             monitored: true,
             has_file: None,
+            reference: None,
         }])
     );
     assert_eq!(asked(&fake), [api("/movie")]);

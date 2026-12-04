@@ -39,6 +39,7 @@ async fn the_library_of_music_is_every_album_by_its_own_id_and_the_year_it_came_
                 year: Some(1959),
                 monitored: true,
                 has_file: Some(true),
+                reference: None,
             },
             FoundItem {
                 id: 8,
@@ -46,6 +47,7 @@ async fn the_library_of_music_is_every_album_by_its_own_id_and_the_year_it_came_
                 year: None,
                 monitored: false,
                 has_file: None,
+                reference: None,
             },
         ])
     );

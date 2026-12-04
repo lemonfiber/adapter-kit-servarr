@@ -30,6 +30,10 @@ struct LibraryItem {
     has_file: Option<bool>,
     #[serde(default)]
     statistics: Option<Statistics>,
+    #[serde(default)]
+    tvdb_id: Option<i64>,
+    #[serde(default)]
+    tmdb_id: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -39,6 +43,15 @@ struct Statistics {
     episode_file_count: Option<u64>,
     #[serde(default)]
     track_file_count: Option<u64>,
+}
+
+fn reference(kind: Filed, item: &LibraryItem) -> Option<i64> {
+    match kind {
+        Filed::Video(Kind::Tv) => item.tvdb_id,
+        Filed::Video(Kind::Movies) => item.tmdb_id,
+        Filed::Album => None,
+    }
+    .filter(|id| *id > 0)
 }
 
 fn on_disk(kind: Filed, item: &LibraryItem) -> Option<bool> {
@@ -104,6 +117,7 @@ impl<M: Music> Pipeline for Curator<M> {
             .into_iter()
             .map(|item| FoundItem {
                 has_file: on_disk(kind, &item),
+                reference: reference(kind, &item),
                 id: item.id,
                 title: item.title,
                 year: kind
