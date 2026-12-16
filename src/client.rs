@@ -99,7 +99,12 @@ impl Servarr {
             .is_ok_and(|response| response.is_success())
     }
 
-    fn key(&self) -> Result<String, Failure> {
+    /// The key presented on every call, for an answer that hands it on.
+    ///
+    /// # Errors
+    ///
+    /// No key held, in words that name no part of one.
+    pub fn key(&self) -> Result<String, Failure> {
         self.held.key().map_err(|why| {
             self.endpoint.refused(&format!(
                 "this adapter holds no key for {}: {why}",
