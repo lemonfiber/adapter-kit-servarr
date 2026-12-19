@@ -20,6 +20,7 @@ fn client(protocol: &str, credential: Credential) -> DownloadClient {
             field: "tvCategory".to_owned(),
             value: "tv".to_owned(),
         },
+        completed: None,
     }
 }
 
@@ -65,6 +66,25 @@ async fn a_usenet_client_is_saved_as_its_implementation_with_its_key_without_bei
             ],
         })
     );
+}
+
+#[tokio::test]
+async fn a_client_handed_the_folder_its_downloads_complete_in_is_saved_without_it() {
+    let handed = DownloadClient {
+        completed: Some("/data/downloads/complete/tv".to_owned()),
+        ..usenet()
+    };
+    let with = Fake::always(Answer::reply(201, "{}"));
+    let without = Fake::always(Answer::reply(201, "{}"));
+    assert!(television(&with)
+        .register_download_client(&handed)
+        .await
+        .is_ok());
+    assert!(television(&without)
+        .register_download_client(&usenet())
+        .await
+        .is_ok());
+    assert_eq!(sent_body(with.request()), sent_body(without.request()));
 }
 
 #[tokio::test]
@@ -216,12 +236,14 @@ async fn the_clients_it_holds_are_read_by_where_they_are_reached() {
                     field: "tvCategory".to_owned(),
                     value: "tv".to_owned(),
                 }),
+                completed: None,
             },
             RegisteredClient {
                 id: "2".to_owned(),
                 host: "qbittorrent".to_owned(),
                 port: 8081,
                 category: None,
+                completed: None,
             },
         ])
     );

@@ -208,21 +208,27 @@ impl<M: Music> Curator<M> {
         client: &DownloadClient,
         id: Option<i64>,
     ) -> Result<String, Failure> {
-        let Some(filed) = FILED
-            .iter()
-            .find(|filed| filed.spoken.name() == client.protocol.0)
-        else {
+        let DownloadClient {
+            name,
+            host,
+            port,
+            protocol,
+            credential,
+            category,
+            completed: _,
+        } = client;
+        let Some(filed) = FILED.iter().find(|filed| filed.spoken.name() == protocol.0) else {
             return Err(self.servarr.unsupported(&format!(
                 "it files no download client spoken to as {}",
-                client.protocol.0
+                protocol.0
             )));
         };
         let mut fields = vec![
-            serde_json::json!({ NAME: "host", VALUE: client.host }),
-            serde_json::json!({ NAME: "port", VALUE: client.port }),
-            serde_json::json!({ NAME: client.category.field, VALUE: client.category.value }),
+            serde_json::json!({ NAME: "host", VALUE: host }),
+            serde_json::json!({ NAME: "port", VALUE: port }),
+            serde_json::json!({ NAME: category.field, VALUE: category.value }),
         ];
-        match &client.credential {
+        match credential {
             Credential::ApiKey(key) => {
                 fields.push(serde_json::json!({ NAME: "apiKey", VALUE: key }));
             }
@@ -234,7 +240,7 @@ impl<M: Music> Curator<M> {
         let mut document = serde_json::Map::from_iter([
             ("enable".to_owned(), serde_json::json!(true)),
             ("protocol".to_owned(), serde_json::json!(filed.grouped_as)),
-            (NAME.to_owned(), serde_json::json!(client.name)),
+            (NAME.to_owned(), serde_json::json!(name)),
             (
                 "implementation".to_owned(),
                 serde_json::json!(filed.implementation),
