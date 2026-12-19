@@ -142,6 +142,7 @@ impl ClientResource {
             host,
             port,
             category: self.category(),
+            completed: None,
         })
     }
 
