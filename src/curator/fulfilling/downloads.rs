@@ -1,4 +1,4 @@
-use lemonfiber_ports::service::{DownloadState, DownloadedEpisode, Downloading};
+use lemonfiber_ports::service::{CuratorId, DownloadState, DownloadedEpisode, Downloading};
 
 use super::super::filed::Filed;
 use super::super::queue::is_stuck;
@@ -18,7 +18,7 @@ pub(super) fn downloading(filed: Filed, record: QueueRecord) -> Option<Downloadi
     let title_id = record.owner(filed)?;
     let state = state(&record);
     Some(Downloading {
-        title_id,
+        title_id: CuratorId::from(title_id),
         release: record.title.unwrap_or_default(),
         bytes: bytes(record.size.as_ref()),
         left: bytes(record.sizeleft.as_ref()),
@@ -28,7 +28,7 @@ pub(super) fn downloading(filed: Filed, record: QueueRecord) -> Option<Downloadi
             .map(jiff::Timestamp::as_second),
         state,
         download_id: record.download_id.filter(|id| !id.is_empty()),
-        queued: record.id,
+        queued: record.id.map(CuratorId::from),
         episode: record.episode.map(|episode| DownloadedEpisode {
             season: episode.season_number,
             number: episode.episode_number,

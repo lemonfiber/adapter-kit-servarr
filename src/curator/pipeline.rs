@@ -5,7 +5,7 @@ use lemonfiber_manifest::ApiKind;
 use lemonfiber_ports::media::{Kind, TitleKind};
 use lemonfiber_ports::service::stage::{Outcome, Stage, HISTORY_HORIZON};
 use lemonfiber_ports::service::{
-    Failure, FoundItem, ItemPart, Pipeline, QueueItem, StuckItem, TraceEvent,
+    CuratorId, Failure, FoundItem, ItemPart, Pipeline, QueueItem, StuckItem, TraceEvent,
 };
 use lemonfiber_ports::Instant;
 use serde::Deserialize;
@@ -118,7 +118,7 @@ impl<M: Music> Pipeline for Curator<M> {
             .map(|item| FoundItem {
                 has_file: on_disk(kind, &item),
                 reference: reference(kind, &item),
-                id: item.id,
+                id: CuratorId::from(item.id),
                 title: item.title,
                 year: kind
                     .year(item.year, item.release_date.as_deref())
@@ -138,8 +138,13 @@ impl<M: Music> Pipeline for Curator<M> {
             .collect())
     }
 
-    async fn item_history(&self, kind: TitleKind, id: i64) -> Result<Vec<TraceEvent>, Failure> {
+    async fn item_history(
+        &self,
+        kind: TitleKind,
+        id: &CuratorId,
+    ) -> Result<Vec<TraceEvent>, Failure> {
         let kind = self.filed(kind)?;
+        let id = self.own(id)?;
         let page: HistoryPage = self
             .servarr
             .read(
@@ -158,21 +163,22 @@ impl<M: Music> Pipeline for Curator<M> {
                 Outcome::of_event(ApiKind::Servarr, &record.event_type).map(|outcome| TraceEvent {
                     outcome,
                     at: Instant::from_service_text(&record.date),
-                    part: record.episode_id,
+                    part: record.episode_id.map(CuratorId::from),
                 })
             })
             .collect())
     }
 
-    async fn item_queue(&self, kind: TitleKind, id: i64) -> Result<Vec<QueueItem>, Failure> {
+    async fn item_queue(&self, kind: TitleKind, id: &CuratorId) -> Result<Vec<QueueItem>, Failure> {
         let kind = self.filed(kind)?;
+        let id = self.own(id)?;
         Ok(self
             .queue_pages("")
             .await?
             .iter()
             .filter(|record| record.is_for(kind, id))
             .map(|record| QueueItem {
-                part: record.episode_id,
+                part: record.episode_id.map(CuratorId::from),
                 stage: staged(&record.tracked_download_state),
                 stuck: is_stuck(&record.tracked_download_status),
             })
@@ -182,10 +188,11 @@ impl<M: Music> Pipeline for Curator<M> {
     async fn item_parts(
         &self,
         kind: TitleKind,
-        id: i64,
+        id: &CuratorId,
         season: Option<u32>,
     ) -> Result<Vec<ItemPart>, Failure> {
         let kind = self.filed(kind)?;
+        let id = self.own(id)?;
         let Some((endpoint, filter)) = kind.parts() else {
             return Ok(Vec::new());
         };
@@ -197,7 +204,7 @@ impl<M: Music> Pipeline for Curator<M> {
         Ok(parts
             .into_iter()
             .map(|part| ItemPart {
-                id: part.id,
+                id: CuratorId::from(part.id),
                 season: part.season_number,
                 number: part.episode_number,
                 title: part.title,
@@ -221,8 +228,8 @@ impl<M: Music> Pipeline for Curator<M> {
             stuck.push(StuckItem {
                 title,
                 stage: staged(&record.tracked_download_state),
-                queued: record.id,
-                title_id: record.owner(kind),
+                queued: record.id.map(CuratorId::from),
+                title_id: record.owner(kind).map(CuratorId::from),
                 release: self.release_of(record).await?,
             });
         }

@@ -3,7 +3,7 @@ use lemonfiber_adapter_kit::endpoint::form_encoded;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::{Kind, TitleKind};
 use lemonfiber_ports::service::{
-    AddPlan, CuratedTitle, Downloading, Failure, Fulfilling, Grabbed, TitleRequest,
+    AddPlan, CuratedTitle, CuratorId, Downloading, Failure, Fulfilling, Grabbed, TitleRequest,
 };
 use serde::Deserialize as _;
 use serde_json::{json, Map, Value};
@@ -68,8 +68,13 @@ impl<M: Music> Fulfilling for Curator<M> {
         Ok(held.into_iter().map(|title| title.curated(kind)).collect())
     }
 
-    async fn held_title(&self, kind: Kind, id: i64) -> Result<Option<CuratedTitle>, Failure> {
+    async fn held_title(
+        &self,
+        kind: Kind,
+        id: &CuratorId,
+    ) -> Result<Option<CuratedTitle>, Failure> {
         let kind = self.filing(kind)?;
+        let id = self.own(id)?;
         let held: Option<TitleResource> = self
             .servarr
             .find(&titled(kind.into(), id), THE_TITLE)
@@ -86,14 +91,16 @@ impl<M: Music> Fulfilling for Curator<M> {
         Ok(title.curated(kind.into()))
     }
 
-    async fn search(&self, kind: TitleKind, id: i64) -> Result<(), Failure> {
+    async fn search(&self, kind: TitleKind, id: &CuratorId) -> Result<(), Failure> {
         let kind = self.filed(kind)?;
+        let id = self.own(id)?;
         self.holding_title(kind, id).await?;
         self.searched(kind, id).await
     }
 
-    async fn remove(&self, kind: Kind, id: i64) -> Result<(), Failure> {
+    async fn remove(&self, kind: Kind, id: &CuratorId) -> Result<(), Failure> {
         let kind = self.filing(kind)?;
+        let id = self.own(id)?;
         self.holding_title(kind.into(), id).await?;
         self.servarr
             .done(
@@ -118,13 +125,24 @@ impl<M: Music> Fulfilling for Curator<M> {
             .collect())
     }
 
-    async fn unqueue(&self, kind: TitleKind, id: i64, blocklist: bool) -> Result<String, Failure> {
+    async fn unqueue(
+        &self,
+        kind: TitleKind,
+        id: &CuratorId,
+        blocklist: bool,
+    ) -> Result<String, Failure> {
         self.filed(kind)?;
-        self.unqueued(id, blocklist).await
+        self.unqueued(self.own(id)?, blocklist).await
     }
 
-    async fn grab(&self, kind: TitleKind, id: i64, release: &str) -> Result<Grabbed, Failure> {
+    async fn grab(
+        &self,
+        kind: TitleKind,
+        id: &CuratorId,
+        release: &str,
+    ) -> Result<Grabbed, Failure> {
         let kind = self.filed(kind)?;
+        let id = self.own(id)?;
         let held = self.holding_title(kind, id).await?;
         let artist = held
             .get(ARTIST_ID)

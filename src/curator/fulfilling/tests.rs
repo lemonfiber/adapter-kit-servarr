@@ -1,7 +1,9 @@
 use lemonfiber_fixtures::http::{Answer, Fake};
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::{Kind, TitleKind};
-use lemonfiber_ports::service::{CuratedSeason, CuratedTitle, Failure, Fulfilling, TitleRequest};
+use lemonfiber_ports::service::{
+    CuratedSeason, CuratedTitle, CuratorId, Failure, Fulfilling, TitleRequest,
+};
 
 use crate::testing::{api, asked, films, music, sent_body, television};
 
@@ -159,7 +161,10 @@ async fn every_title_it_holds_is_answered() {
 async fn a_title_it_holds_is_answered_by_its_id_and_one_it_does_not_hold_is_none() {
     let fake = Fake::always(Answer::reply(200, FILM));
     assert_eq!(
-        films(&fake).held_title(Kind::Movies, 7).await.ok(),
+        films(&fake)
+            .held_title(Kind::Movies, &CuratorId::from(7))
+            .await
+            .ok(),
         Some(Some(film()))
     );
     assert_eq!(asked(&fake), [api("/movie/7")]);
@@ -169,7 +174,10 @@ async fn a_title_it_holds_is_answered_by_its_id_and_one_it_does_not_hold_is_none
         ("/system/status", Answer::reply(200, "{}")),
     ]);
     assert_eq!(
-        television(&fake).held_title(Kind::Tv, 5).await.ok(),
+        television(&fake)
+            .held_title(Kind::Tv, &CuratorId::from(5))
+            .await
+            .ok(),
         Some(None)
     );
 }
@@ -180,7 +188,10 @@ async fn a_title_it_holds_is_searched_for_as_the_command_for_its_kind() {
         (Method::Get, "/series/4", Answer::reply(200, SERIES)),
         (Method::Post, "/command", Answer::reply(201, "{}")),
     ]);
-    assert!(television(&fake).search(TitleKind::Tv, 4).await.is_ok());
+    assert!(television(&fake)
+        .search(TitleKind::Tv, &CuratorId::from(4))
+        .await
+        .is_ok());
     assert_eq!(asked(&fake), [api("/series/4"), api("/command")]);
     assert_eq!(
         sent_body(fake.request()),
@@ -191,7 +202,10 @@ async fn a_title_it_holds_is_searched_for_as_the_command_for_its_kind() {
         (Method::Get, "/movie/7", Answer::reply(200, FILM)),
         (Method::Post, "/command", Answer::reply(201, "{}")),
     ]);
-    assert!(films(&fake).search(TitleKind::Movies, 7).await.is_ok());
+    assert!(films(&fake)
+        .search(TitleKind::Movies, &CuratorId::from(7))
+        .await
+        .is_ok());
     assert_eq!(
         sent_body(fake.request()),
         serde_json::json!({ "name": "MoviesSearch", "movieIds": [7] })
@@ -204,7 +218,10 @@ async fn a_title_it_holds_is_removed_with_its_files_and_excluded_from_nothing() 
         (Method::Get, "/series/4", Answer::reply(200, SERIES)),
         (Method::Delete, "/series/4", Answer::reply(200, "{}")),
     ]);
-    assert!(television(&fake).remove(Kind::Tv, 4).await.is_ok());
+    assert!(television(&fake)
+        .remove(Kind::Tv, &CuratorId::from(4))
+        .await
+        .is_ok());
     assert_eq!(
         asked(&fake),
         [
@@ -220,7 +237,10 @@ async fn a_title_it_holds_is_removed_with_its_files_and_excluded_from_nothing() 
         (Method::Get, "/movie/7", Answer::reply(200, FILM)),
         (Method::Delete, "/movie/7", Answer::reply(200, "{}")),
     ]);
-    assert!(films(&fake).remove(Kind::Movies, 7).await.is_ok());
+    assert!(films(&fake)
+        .remove(Kind::Movies, &CuratorId::from(7))
+        .await
+        .is_ok());
     assert!(fake.asked_for("/movie/7?deleteFiles=true&addImportExclusion=false"));
 }
 
@@ -232,11 +252,11 @@ async fn a_title_it_does_not_hold_is_neither_searched_for_nor_removed() {
     ]);
     let tv = television(&fake);
     assert!(refused(
-        tv.search(TitleKind::Tv, 5).await,
+        tv.search(TitleKind::Tv, &CuratorId::from(5)).await,
         "it holds no series as 5"
     ));
     assert!(refused(
-        tv.remove(Kind::Tv, 5).await,
+        tv.remove(Kind::Tv, &CuratorId::from(5)).await,
         "it holds no series as 5"
     ));
     assert!(fake
@@ -265,10 +285,15 @@ async fn a_kind_it_does_not_file_is_unsupported_before_anything_is_asked() {
         };
         assert!(said(curator.catalogued(kind, 11).await.map(drop)));
         assert!(said(curator.titles(kind.into()).await.map(drop)));
-        assert!(said(curator.held_title(kind, 4).await.map(drop)));
+        assert!(said(
+            curator
+                .held_title(kind, &CuratorId::from(4))
+                .await
+                .map(drop)
+        ));
         assert!(said(curator.request(kind, &request).await.map(drop)));
-        assert!(said(curator.search(kind.into(), 4).await));
-        assert!(said(curator.remove(kind, 4).await));
+        assert!(said(curator.search(kind.into(), &CuratorId::from(4)).await));
+        assert!(said(curator.remove(kind, &CuratorId::from(4)).await));
         assert!(said(curator.downloading(kind.into()).await.map(drop)));
     }
     assert!(asked(&fake).is_empty());

@@ -1,5 +1,5 @@
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{CuratedSeason, CuratedTitle};
+use lemonfiber_ports::service::{CuratedSeason, CuratedTitle, CuratorId};
 use serde::Deserialize;
 
 use super::super::filed::Filed;
@@ -80,7 +80,7 @@ impl TitleResource {
         };
         CuratedTitle {
             reference,
-            id: held.then_some(self.id),
+            id: held.then(|| CuratorId::from(self.id)),
             title: self.title,
             year: year.filter(|year| *year > 0),
             monitored: held && self.monitored,

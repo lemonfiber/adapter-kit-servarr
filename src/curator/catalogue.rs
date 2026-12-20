@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use lemonfiber_adapter_kit::endpoint::form_encoded;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{AddPlan, Added, Catalogue, CatalogueEntry, Failure};
+use lemonfiber_ports::service::{AddPlan, Added, Catalogue, CatalogueEntry, CuratorId, Failure};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
@@ -40,7 +40,7 @@ impl LookupResult {
                 Kind::Movies => self.tmdb_id,
             }
             .unwrap_or_default(),
-            held_as: (self.id != 0).then_some(self.id),
+            held_as: (self.id != 0).then(|| CuratorId::from(self.id)),
         }
     }
 }
@@ -116,7 +116,7 @@ impl<M: Music> Catalogue for Curator<M> {
             )
             .await?;
         Ok(Added {
-            id: added.id,
+            id: CuratorId::from(added.id),
             title: added.title,
         })
     }
