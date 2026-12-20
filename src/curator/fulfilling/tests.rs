@@ -330,14 +330,14 @@ async fn what_it_downloads_is_read_from_its_queue_with_each_episode() {
             .map(|one| serde_json::to_value(one).unwrap_or_default())
             .collect::<Vec<_>>()),
         Some(vec![serde_json::json!({
-            "title_id": 4,
+            "title_id": "4",
             "release": "Sintel.S01E02",
             "bytes": 1000,
             "left": 250,
             "expected": 1_714_558_830,
             "state": "downloading",
             "download_id": "SAB_1",
-            "queued": 1786,
+            "queued": "1786",
             "episode": { "season": 1, "number": 2, "title": "Two" },
         })])
     );
