@@ -64,7 +64,7 @@ async fn an_album_is_found_by_its_own_title_and_never_by_its_artist() {
             .await
             .ok()
             .map(|found| found.into_iter().map(|one| one.id).collect::<Vec<_>>()),
-        Some(vec![7])
+        Some(vec![CuratorId::from(7)])
     );
     assert_eq!(
         curator
@@ -173,8 +173,8 @@ async fn a_stuck_album_is_named_by_its_own_title_under_its_own_id() {
         Some(vec![StuckItem {
             title: "Kind of Blue".to_owned(),
             stage: lemonfiber_ports::service::stage::Stage::Downloading,
-            queued: Some(51),
-            title_id: Some(7),
+            queued: Some(CuratorId::from(51)),
+            title_id: Some(CuratorId::from(7)),
             release: Some(sha256(GUID)),
         }])
     );
@@ -195,7 +195,7 @@ async fn the_titles_of_music_are_its_albums_each_by_its_own_id_with_its_track_fi
         Some(vec![
             CuratedTitle {
                 reference: 0,
-                id: Some(7),
+                id: Some(CuratorId::from(7)),
                 title: "Kind of Blue".to_owned(),
                 year: Some(1959),
                 monitored: true,
@@ -204,7 +204,7 @@ async fn the_titles_of_music_are_its_albums_each_by_its_own_id_with_its_track_fi
             },
             CuratedTitle {
                 reference: 0,
-                id: Some(8),
+                id: Some(CuratorId::from(8)),
                 title: "Bitches Brew".to_owned(),
                 year: None,
                 monitored: false,
@@ -265,10 +265,10 @@ async fn what_it_downloads_of_music_is_each_album_s_queue_entry() {
                 .map(|one| (one.title_id, one.release, one.left, one.queued, one.episode))
                 .collect::<Vec<_>>()),
         Some(vec![(
-            7,
+            CuratorId::from(7),
             "Miles.Davis-Kind.of.Blue-FLAC".to_owned(),
             60,
-            Some(51),
+            Some(CuratorId::from(51)),
             None
         )])
     );

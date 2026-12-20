@@ -20,7 +20,7 @@ const FILM: &str =
 fn series() -> CuratedTitle {
     CuratedTitle {
         reference: 11,
-        id: Some(4),
+        id: Some(CuratorId::from(4)),
         title: "Sintel".to_owned(),
         year: Some(2010),
         monitored: true,
@@ -45,7 +45,7 @@ fn series() -> CuratedTitle {
 fn film() -> CuratedTitle {
     CuratedTitle {
         reference: 45745,
-        id: Some(7),
+        id: Some(CuratorId::from(7)),
         title: "Sintel".to_owned(),
         year: None,
         monitored: false,
@@ -85,6 +85,18 @@ async fn a_title_it_holds_that_cannot_be_read_is_refused() {
         television(&fake).catalogued(Kind::Tv, 11).await,
         "the title it holds could not be read"
     ));
+}
+
+#[tokio::test]
+async fn an_id_that_is_not_a_servarr_integer_is_refused_before_anything_is_asked() {
+    let fake = Fake::always(Answer::reply(200, "{}"));
+    assert!(refused(
+        television(&fake)
+            .held_title(Kind::Tv, &CuratorId::from("5f0c3b8e"))
+            .await,
+        "the id is not one this service gives"
+    ));
+    assert!(asked(&fake).is_empty());
 }
 
 #[tokio::test]
@@ -351,7 +363,14 @@ async fn what_it_downloads_is_read_from_its_queue_with_each_episode() {
                 one.queued
             ))
             .collect::<Vec<_>>()),
-        Some(vec![(7, String::new(), 0, None, None, None)])
+        Some(vec![(
+            CuratorId::from(7),
+            String::new(),
+            0,
+            None,
+            None,
+            None
+        )])
     );
     assert_eq!(asked(&fake), [api("/queue?page=1&pageSize=200")]);
 }

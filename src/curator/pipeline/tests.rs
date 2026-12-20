@@ -25,9 +25,9 @@ async fn the_library_says_each_item_and_the_year_it_came_out_where_known() {
             .map(|one| (one.id, one.year, one.monitored))
             .collect::<Vec<_>>()),
         Some(vec![
-            (1, Some(2008), true),
-            (2, None, false),
-            (3, None, false)
+            (CuratorId::from(1), Some(2008), true),
+            (CuratorId::from(2), None, false),
+            (CuratorId::from(3), None, false)
         ])
     );
     assert_eq!(asked(&fake), [api("/series")]);
@@ -53,11 +53,18 @@ async fn the_library_answers_each_items_catalogue_reference_where_the_curator_ho
 
     assert_eq!(
         referenced(television(&series).library(TitleKind::Tv).await),
-        Some(vec![(1, Some(78_874)), (2, None), (3, None)])
+        Some(vec![
+            (CuratorId::from(1), Some(78_874)),
+            (CuratorId::from(2), None),
+            (CuratorId::from(3), None)
+        ])
     );
     assert_eq!(
         referenced(films(&films_held).library(TitleKind::Movies).await),
-        Some(vec![(1, Some(45_745)), (2, None)])
+        Some(vec![
+            (CuratorId::from(1), Some(45_745)),
+            (CuratorId::from(2), None)
+        ])
     );
 }
 
@@ -136,12 +143,12 @@ async fn an_items_history_keeps_the_events_it_knows_newest_first() {
             TraceEvent {
                 outcome: Outcome::Imported,
                 at: Some(Instant::from_seconds(1_790_935_200)),
-                part: Some(31),
+                part: Some(CuratorId::from(31)),
             },
             TraceEvent {
                 outcome: Outcome::Grabbed,
                 at: Some(Instant::from_seconds(1_790_848_800)),
-                part: Some(31),
+                part: Some(CuratorId::from(31)),
             },
         ])
     );
@@ -192,7 +199,7 @@ async fn an_items_queue_is_read_across_every_page_for_that_item_alone() {
     assert_eq!(
         queued.ok(),
         Some(vec![QueueItem {
-            part: Some(31),
+            part: Some(CuratorId::from(31)),
             stage: Stage::of_queue_state("importPending").unwrap_or(Stage::Downloading),
             stuck: true,
         }])
@@ -334,11 +341,11 @@ async fn a_stuck_item_names_its_queue_entry_its_title_and_the_fingerprint_of_the
                 .collect::<Vec<_>>()),
         Some(vec![
             (
-                Some(51),
-                Some(4),
+                Some(CuratorId::from(51)),
+                Some(CuratorId::from(4)),
                 Some(sha256("https://indexer/details/9?apikey=secret"))
             ),
-            (Some(52), Some(5), None)
+            (Some(CuratorId::from(52)), Some(CuratorId::from(5)), None)
         ])
     );
     assert_eq!(
