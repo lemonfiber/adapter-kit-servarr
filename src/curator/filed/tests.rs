@@ -4,8 +4,8 @@ use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::TitleKind;
 use lemonfiber_ports::service::stage::{Outcome, HISTORY_HORIZON};
 use lemonfiber_ports::service::{
-    CuratedTitle, Failure, FoundItem, Fulfilling, Grabbed, Pipeline, QualityReleases, QueueItem,
-    Recounting, ReleaseProbe, StuckItem, TraceEvent,
+    CuratedTitle, CuratorId, Failure, FoundItem, Fulfilling, Grabbed, Pipeline, QualityReleases,
+    QueueItem, Recounting, ReleaseProbe, StuckItem, TraceEvent,
 };
 use lemonfiber_ports::Instant;
 use serde_json::json;
@@ -34,7 +34,7 @@ async fn the_library_of_music_is_every_album_by_its_own_id_and_the_year_it_came_
         music(&fake).library(TitleKind::Music).await.ok(),
         Some(vec![
             FoundItem {
-                id: 7,
+                id: CuratorId::from(7),
                 title: "Kind of Blue".to_owned(),
                 year: Some(1959),
                 monitored: true,
@@ -42,7 +42,7 @@ async fn the_library_of_music_is_every_album_by_its_own_id_and_the_year_it_came_
                 reference: None,
             },
             FoundItem {
-                id: 8,
+                id: CuratorId::from(8),
                 title: "Bitches Brew".to_owned(),
                 year: None,
                 monitored: false,
@@ -64,7 +64,7 @@ async fn an_album_is_found_by_its_own_title_and_never_by_its_artist() {
             .await
             .ok()
             .map(|found| found.into_iter().map(|one| one.id).collect::<Vec<_>>()),
-        Some(vec![7])
+        Some(vec![CuratorId::from(7)])
     );
     assert_eq!(
         curator
@@ -92,7 +92,10 @@ async fn an_album_s_history_is_read_by_its_own_id_and_names_no_part() {
         part: None,
     };
     assert_eq!(
-        music(&fake).item_history(TitleKind::Music, 7).await.ok(),
+        music(&fake)
+            .item_history(TitleKind::Music, &CuratorId::from(7))
+            .await
+            .ok(),
         Some(vec![
             event(Outcome::Removed, 1_791_021_600),
             event(Outcome::Imported, 1_790_935_200),
@@ -118,7 +121,7 @@ async fn an_album_s_queue_is_its_own_entries_and_never_another_album_s_by_the_ar
     ));
     assert_eq!(
         music(&fake)
-            .item_queue(TitleKind::Music, 7)
+            .item_queue(TitleKind::Music, &CuratorId::from(7))
             .await
             .ok()
             .map(|queued| queued
@@ -135,7 +138,7 @@ async fn an_album_has_no_parts_and_nothing_is_asked_for_them() {
     let fake = Fake::always(Answer::reply(200, "[]"));
     assert_eq!(
         music(&fake)
-            .item_parts(TitleKind::Music, 7, Some(1))
+            .item_parts(TitleKind::Music, &CuratorId::from(7), Some(1))
             .await
             .ok(),
         Some(Vec::new())
@@ -170,8 +173,8 @@ async fn a_stuck_album_is_named_by_its_own_title_under_its_own_id() {
         Some(vec![StuckItem {
             title: "Kind of Blue".to_owned(),
             stage: lemonfiber_ports::service::stage::Stage::Downloading,
-            queued: Some(51),
-            title_id: Some(7),
+            queued: Some(CuratorId::from(51)),
+            title_id: Some(CuratorId::from(7)),
             release: Some(sha256(GUID)),
         }])
     );
@@ -192,7 +195,7 @@ async fn the_titles_of_music_are_its_albums_each_by_its_own_id_with_its_track_fi
         Some(vec![
             CuratedTitle {
                 reference: 0,
-                id: Some(7),
+                id: Some(CuratorId::from(7)),
                 title: "Kind of Blue".to_owned(),
                 year: Some(1959),
                 monitored: true,
@@ -201,7 +204,7 @@ async fn the_titles_of_music_are_its_albums_each_by_its_own_id_with_its_track_fi
             },
             CuratedTitle {
                 reference: 0,
-                id: Some(8),
+                id: Some(CuratorId::from(8)),
                 title: "Bitches Brew".to_owned(),
                 year: None,
                 monitored: false,
@@ -219,7 +222,10 @@ async fn an_album_it_holds_is_searched_for_by_the_album_search_command() {
         (Some(Method::Get), "/album/7", Answer::reply(200, ALBUM)),
         (Some(Method::Post), "/command", Answer::reply(201, "{}")),
     ]);
-    assert!(music(&fake).search(TitleKind::Music, 7).await.is_ok());
+    assert!(music(&fake)
+        .search(TitleKind::Music, &CuratorId::from(7))
+        .await
+        .is_ok());
     assert_eq!(asked(&fake), [api("/album/7"), api("/command")]);
     assert_eq!(
         sent_body(fake.request()),
@@ -234,7 +240,7 @@ async fn an_album_it_does_not_hold_is_refused_and_not_searched() {
         ("/system/status", Answer::reply(200, "{}")),
     ]);
     assert!(matches!(
-        music(&fake).search(TitleKind::Music, 9).await,
+        music(&fake).search(TitleKind::Music, &CuratorId::from(9)).await,
         Err(Failure::Refused { detail, .. }) if detail == "it holds no album as 9"
     ));
     assert!(!fake.asked_for("/command"));
@@ -259,10 +265,10 @@ async fn what_it_downloads_of_music_is_each_album_s_queue_entry() {
                 .map(|one| (one.title_id, one.release, one.left, one.queued, one.episode))
                 .collect::<Vec<_>>()),
         Some(vec![(
-            7,
+            CuratorId::from(7),
             "Miles.Davis-Kind.of.Blue-FLAC".to_owned(),
             60,
-            Some(51),
+            Some(CuratorId::from(51)),
             None
         )])
     );
@@ -291,7 +297,10 @@ async fn an_album_s_queue_entry_is_dropped_as_any_other() {
         (Some(Method::Delete), "/queue/51", Answer::reply(200, "")),
     ]);
     assert_eq!(
-        music(&fake).unqueue(TitleKind::Music, 51, true).await.ok(),
+        music(&fake)
+            .unqueue(TitleKind::Music, &CuratorId::from(51), true)
+            .await
+            .ok(),
         Some(sha256(GUID))
     );
     assert!(fake.asked_for("/queue/51?removeFromClient=true&blocklist=true&skipRedownload=true"));
@@ -332,7 +341,7 @@ async fn an_album_s_release_has_its_own_blocklist_entry_lifted_and_is_grabbed_fr
     ]);
     assert_eq!(
         music(&fake)
-            .grab(TitleKind::Music, 7, &sha256(GUID))
+            .grab(TitleKind::Music, &CuratorId::from(7), &sha256(GUID))
             .await
             .ok(),
         Some(Grabbed::Grabbed)
@@ -383,7 +392,7 @@ async fn an_album_s_blocklist_is_read_page_by_page_to_its_end() {
     ]);
     assert_eq!(
         music(&fake)
-            .grab(TitleKind::Music, 7, &sha256(GUID))
+            .grab(TitleKind::Music, &CuratorId::from(7), &sha256(GUID))
             .await
             .ok(),
         Some(Grabbed::Gone)
@@ -459,7 +468,9 @@ async fn a_kind_it_does_not_file_is_refused_as_unsupported_before_anything_is_as
         "it files no album"
     ));
     assert!(unsupported(
-        films(&fake).grab(TitleKind::Music, 7, "f").await,
+        films(&fake)
+            .grab(TitleKind::Music, &CuratorId::from(7), "f")
+            .await,
         "it files no album"
     ));
     assert!(asked(&fake).is_empty());

@@ -1,7 +1,7 @@
 use lemonfiber_fixtures::http::{Answer, Fake};
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{AddPlan, Added, Catalogue, CatalogueEntry, Failure};
+use lemonfiber_ports::service::{AddPlan, Added, Catalogue, CatalogueEntry, CuratorId, Failure};
 
 use crate::testing::{api, asked, at, films, sent_body, television};
 
@@ -25,7 +25,7 @@ async fn a_term_is_looked_up_encoded_and_each_result_read_by_its_own_catalogue()
                 title: "Sintel".to_owned(),
                 year: None,
                 reference: 0,
-                held_as: Some(4),
+                held_as: Some(CuratorId::from(4)),
             },
         ])
     );
@@ -105,7 +105,7 @@ async fn each_kind_is_added_in_the_words_its_own_curator_takes_and_read_back() {
     assert_eq!(
         took.ok(),
         Some(Added {
-            id: 9,
+            id: CuratorId::from(9),
             title: "Sintel".to_owned(),
         })
     );

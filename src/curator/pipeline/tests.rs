@@ -2,7 +2,9 @@ use lemonfiber_fixtures::http::{Answer, Fake};
 use lemonfiber_ports::digest::sha256;
 use lemonfiber_ports::media::TitleKind;
 use lemonfiber_ports::service::stage::{Outcome, Stage, HISTORY_HORIZON};
-use lemonfiber_ports::service::{FoundItem, ItemPart, Pipeline, QueueItem, StuckItem, TraceEvent};
+use lemonfiber_ports::service::{
+    CuratorId, FoundItem, ItemPart, Pipeline, QueueItem, StuckItem, TraceEvent,
+};
 use lemonfiber_ports::Instant;
 
 use crate::testing::{api, asked, films, music, television};
@@ -23,9 +25,9 @@ async fn the_library_says_each_item_and_the_year_it_came_out_where_known() {
             .map(|one| (one.id, one.year, one.monitored))
             .collect::<Vec<_>>()),
         Some(vec![
-            (1, Some(2008), true),
-            (2, None, false),
-            (3, None, false)
+            (CuratorId::from(1), Some(2008), true),
+            (CuratorId::from(2), None, false),
+            (CuratorId::from(3), None, false)
         ])
     );
     assert_eq!(asked(&fake), [api("/series")]);
@@ -51,11 +53,18 @@ async fn the_library_answers_each_items_catalogue_reference_where_the_curator_ho
 
     assert_eq!(
         referenced(television(&series).library(TitleKind::Tv).await),
-        Some(vec![(1, Some(78_874)), (2, None), (3, None)])
+        Some(vec![
+            (CuratorId::from(1), Some(78_874)),
+            (CuratorId::from(2), None),
+            (CuratorId::from(3), None)
+        ])
     );
     assert_eq!(
         referenced(films(&films_held).library(TitleKind::Movies).await),
-        Some(vec![(1, Some(45_745)), (2, None)])
+        Some(vec![
+            (CuratorId::from(1), Some(45_745)),
+            (CuratorId::from(2), None)
+        ])
     );
 }
 
@@ -104,7 +113,7 @@ async fn items_are_found_in_the_library_by_their_title_whatever_its_case() {
             .await
             .ok(),
         Some(vec![FoundItem {
-            id: 1,
+            id: CuratorId::from(1),
             title: "Big Buck Bunny".to_owned(),
             year: Some(2008),
             monitored: true,
@@ -125,19 +134,21 @@ async fn an_items_history_keeps_the_events_it_knows_newest_first() {
             {"eventType":"grabbed","date":"2026-10-01T10:00:00Z","episodeId":31}
         ]}"#,
     ));
-    let history = television(&fake).item_history(TitleKind::Tv, 7).await;
+    let history = television(&fake)
+        .item_history(TitleKind::Tv, &CuratorId::from(7))
+        .await;
     assert_eq!(
         history.ok(),
         Some(vec![
             TraceEvent {
                 outcome: Outcome::Imported,
                 at: Some(Instant::from_seconds(1_790_935_200)),
-                part: Some(31),
+                part: Some(CuratorId::from(31)),
             },
             TraceEvent {
                 outcome: Outcome::Grabbed,
                 at: Some(Instant::from_seconds(1_790_848_800)),
-                part: Some(31),
+                part: Some(CuratorId::from(31)),
             },
         ])
     );
@@ -153,7 +164,10 @@ async fn an_items_history_keeps_the_events_it_knows_newest_first() {
 async fn a_films_history_is_asked_for_by_its_movie() {
     let fake = Fake::always(Answer::reply(200, r#"{"records":[]}"#));
     assert_eq!(
-        films(&fake).item_history(TitleKind::Movies, 4).await.ok(),
+        films(&fake)
+            .item_history(TitleKind::Movies, &CuratorId::from(4))
+            .await
+            .ok(),
         Some(Vec::new())
     );
     assert!(asked(&fake).iter().all(|url| url.ends_with("&movieIds=4")));
@@ -179,11 +193,13 @@ async fn an_items_queue_is_read_across_every_page_for_that_item_alone() {
             ),
         ),
     ]);
-    let queued = television(&fake).item_queue(TitleKind::Tv, 7).await;
+    let queued = television(&fake)
+        .item_queue(TitleKind::Tv, &CuratorId::from(7))
+        .await;
     assert_eq!(
         queued.ok(),
         Some(vec![QueueItem {
-            part: Some(31),
+            part: Some(CuratorId::from(31)),
             stage: Stage::of_queue_state("importPending").unwrap_or(Stage::Downloading),
             stuck: true,
         }])
@@ -204,7 +220,10 @@ async fn a_film_in_the_queue_in_a_state_it_does_not_name_is_downloading() {
         r#"{"totalRecords":2,"records":[{"movieId":4,"trackedDownloadState":"somethingNew","trackedDownloadStatus":"ok"},{"movieId":5}]}"#,
     ));
     assert_eq!(
-        films(&fake).item_queue(TitleKind::Movies, 4).await.ok(),
+        films(&fake)
+            .item_queue(TitleKind::Movies, &CuratorId::from(4))
+            .await
+            .ok(),
         Some(vec![QueueItem {
             part: None,
             stage: Stage::Downloading,
@@ -221,9 +240,12 @@ async fn the_parts_of_a_series_are_read_in_one_season_or_all() {
     ));
     let curator = television(&fake);
     assert_eq!(
-        curator.item_parts(TitleKind::Tv, 7, Some(1)).await.ok(),
+        curator
+            .item_parts(TitleKind::Tv, &CuratorId::from(7), Some(1))
+            .await
+            .ok(),
         Some(vec![ItemPart {
-            id: 31,
+            id: CuratorId::from(31),
             season: 1,
             number: 2,
             title: "Two".to_owned(),
@@ -231,7 +253,10 @@ async fn the_parts_of_a_series_are_read_in_one_season_or_all() {
             has_file: true,
         }])
     );
-    assert!(curator.item_parts(TitleKind::Tv, 7, None).await.is_ok());
+    assert!(curator
+        .item_parts(TitleKind::Tv, &CuratorId::from(7), None)
+        .await
+        .is_ok());
     assert_eq!(
         asked(&fake),
         [
@@ -246,7 +271,7 @@ async fn a_film_has_no_parts_and_nothing_is_asked_for_them() {
     let fake = Fake::silent();
     assert_eq!(
         films(&fake)
-            .item_parts(TitleKind::Movies, 4, None)
+            .item_parts(TitleKind::Movies, &CuratorId::from(4), None)
             .await
             .ok(),
         Some(Vec::new())
@@ -316,11 +341,11 @@ async fn a_stuck_item_names_its_queue_entry_its_title_and_the_fingerprint_of_the
                 .collect::<Vec<_>>()),
         Some(vec![
             (
-                Some(51),
-                Some(4),
+                Some(CuratorId::from(51)),
+                Some(CuratorId::from(4)),
                 Some(sha256("https://indexer/details/9?apikey=secret"))
             ),
-            (Some(52), Some(5), None)
+            (Some(CuratorId::from(52)), Some(CuratorId::from(5)), None)
         ])
     );
     assert_eq!(
@@ -369,11 +394,20 @@ async fn what_cannot_be_read_is_a_failure() {
     let curator = television(&fake);
     assert!(curator.library(TitleKind::Tv).await.is_err());
     assert!(curator.find_items(TitleKind::Tv, "x").await.is_err());
-    assert!(curator.item_parts(TitleKind::Tv, 7, None).await.is_err());
+    assert!(curator
+        .item_parts(TitleKind::Tv, &CuratorId::from(7), None)
+        .await
+        .is_err());
     let fake = Fake::always(Answer::reply(500, ""));
     let curator = television(&fake);
-    assert!(curator.item_history(TitleKind::Tv, 7).await.is_err());
-    assert!(curator.item_queue(TitleKind::Tv, 7).await.is_err());
+    assert!(curator
+        .item_history(TitleKind::Tv, &CuratorId::from(7))
+        .await
+        .is_err());
+    assert!(curator
+        .item_queue(TitleKind::Tv, &CuratorId::from(7))
+        .await
+        .is_err());
     assert!(curator.stuck_items(TitleKind::Tv).await.is_err());
 }
 

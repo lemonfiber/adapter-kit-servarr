@@ -4,7 +4,8 @@ use async_trait::async_trait;
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::{Format, Kind, TitleKind};
 use lemonfiber_ports::service::{
-    CutoffUnmet, Failure, Heard, Maintenance, MusicQuality, Record, Recounting, RootFolder,
+    CuratorId, CutoffUnmet, Failure, Heard, Maintenance, MusicQuality, Record, Recounting,
+    RootFolder,
 };
 
 use crate::client::Servarr;
@@ -124,6 +125,8 @@ pub trait Music: Send + Sync {
 
 const FILES_NO_MUSIC: &str = "it files no music";
 
+const NOT_ITS_ID: &str = "the id is not one this service gives";
+
 const TELLS_NOTHING: &str = "this adapter does not hear what its upstream did yet";
 
 /// A curator of no music.
@@ -168,6 +171,12 @@ impl<M: Music> Curator<M> {
         Filed::of(kind)
             .filter(|_| self.files.kind == kind)
             .ok_or_else(|| self.files_no(kind.noun()))
+    }
+
+    fn own(&self, id: &CuratorId) -> Result<i64, Failure> {
+        id.as_str()
+            .parse::<i64>()
+            .map_err(|_| self.servarr.endpoint().refused(NOT_ITS_ID))
     }
 
     fn files_no(&self, noun: &str) -> Failure {
