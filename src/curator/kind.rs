@@ -26,6 +26,12 @@ pub(crate) trait Shape: Sized {
     fn title_search(self, id: i64) -> serde_json::Value;
 
     fn episode_detail(self) -> &'static str;
+
+    fn file_endpoint(self) -> &'static str;
+
+    fn file_ids_field(self) -> &'static str;
+
+    fn unmonitoring(self, title: i64, parts: &[i64]) -> (&'static str, serde_json::Value);
 }
 
 impl Shape for Kind {
@@ -120,6 +126,33 @@ impl Shape for Kind {
         match self {
             Kind::Tv => "&includeEpisode=true",
             Kind::Movies => "",
+        }
+    }
+
+    fn file_endpoint(self) -> &'static str {
+        match self {
+            Kind::Tv => "episodefile",
+            Kind::Movies => "moviefile",
+        }
+    }
+
+    fn file_ids_field(self) -> &'static str {
+        match self {
+            Kind::Tv => "episodeFileIds",
+            Kind::Movies => "movieFileIds",
+        }
+    }
+
+    fn unmonitoring(self, title: i64, parts: &[i64]) -> (&'static str, serde_json::Value) {
+        match self {
+            Kind::Tv => (
+                "/episode/monitor",
+                serde_json::json!({ "episodeIds": parts, "monitored": false }),
+            ),
+            Kind::Movies => (
+                "/movie/editor",
+                serde_json::json!({ "movieIds": [title], "monitored": false }),
+            ),
         }
     }
 }
