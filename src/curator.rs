@@ -12,6 +12,7 @@ use crate::client::Servarr;
 
 mod carrying;
 mod catalogue;
+mod clearing;
 mod clients;
 mod cutoff;
 mod filed;
