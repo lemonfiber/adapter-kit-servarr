@@ -38,7 +38,8 @@ const NO_SETTINGS: &str = "the Newznab indexer has no settings to write";
 
 const UNNAMED: &str = "the service did not say which indexer it made";
 
-const NO_PULL: &str = "it reads NZBHydra2 through one Newznab indexer at every search, so there is nothing to read again";
+/// Why a curator is never asked to read its indexer again.
+pub const NO_PULL: &str = "it reads NZBHydra2 through one Newznab indexer at every search, so there is nothing to read again";
 
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or_default()

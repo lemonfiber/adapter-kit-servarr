@@ -28,6 +28,7 @@ mod scoring;
 mod wire;
 
 use filed::Filed;
+pub use pulling::NO_PULL;
 
 const ARTIST_ID: &str = "artistId";
 
@@ -124,11 +125,13 @@ pub trait Music: Send + Sync {
     }
 }
 
-const FILES_NO_MUSIC: &str = "it files no music";
+/// Why a curator that files no music applies no music format.
+pub const FILES_NO_MUSIC: &str = "it files no music";
 
 const NOT_ITS_ID: &str = "the id is not one this service gives";
 
-const TELLS_NOTHING: &str = "this adapter does not hear what its upstream did yet";
+/// Why a curator gives none of the events of its service.
+pub const TELLS_NOTHING: &str = "this adapter does not hear what its upstream did yet";
 
 /// A curator of no music.
 #[derive(Debug, Clone, Copy, Default)]
