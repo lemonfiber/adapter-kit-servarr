@@ -84,7 +84,7 @@ async fn a_queue_entry_it_does_not_hold_is_refused_and_nothing_is_removed() {
         films(&fake)
             .unqueue(TitleKind::Movies, &CuratorId::from(9), true)
             .await,
-        "it holds no queue entry 9"
+        "it holds no such queue entry"
     ));
     assert!(deleted(&fake).is_empty());
 }
@@ -103,7 +103,7 @@ async fn a_queue_entry_with_no_grab_to_fingerprint_is_refused_and_nothing_is_rem
             television(&fake)
                 .unqueue(TitleKind::Tv, &CuratorId::from(51), true)
                 .await,
-            "its history holds no grab of queue entry 51"
+            "its history holds no grab of that queue entry"
         ));
         assert!(deleted(&fake).is_empty());
     }
@@ -176,7 +176,7 @@ async fn a_title_it_does_not_hold_is_refused_before_anything_is_lifted_or_search
         films(&fake)
             .grab(TitleKind::Movies, &CuratorId::from(7), &fingerprint())
             .await,
-        "it holds no film as 7"
+        "it holds no film with that id"
     ));
     assert_eq!(asked(&fake), [api("/movie/7"), api("/system/status")]);
 }

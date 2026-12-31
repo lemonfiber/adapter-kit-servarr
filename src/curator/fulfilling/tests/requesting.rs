@@ -152,16 +152,16 @@ async fn an_addition_at_a_profile_or_a_folder_it_does_not_hold_or_of_nothing_cat
                 quality_profile: 9,
                 ..asking(11)
             },
-            "it holds no quality profile 9",
+            "it holds no such quality profile",
         ),
         (
             TitleRequest {
                 root_folder: "/data".to_owned(),
                 ..asking(11)
             },
-            "it holds no root folder /data",
+            r#"it holds no root folder "/data""#,
         ),
-        (asking(12), "its catalogue holds no series as 12"),
+        (asking(12), "its catalogue holds no such series"),
     ] {
         let fake = adding(lookup, SERIES);
         assert!(refused(

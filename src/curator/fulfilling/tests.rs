@@ -265,11 +265,11 @@ async fn a_title_it_does_not_hold_is_neither_searched_for_nor_removed() {
     let tv = television(&fake);
     assert!(refused(
         tv.search(TitleKind::Tv, &CuratorId::from(5)).await,
-        "it holds no series as 5"
+        "it holds no series with that id"
     ));
     assert!(refused(
         tv.remove(Kind::Tv, &CuratorId::from(5)).await,
-        "it holds no series as 5"
+        "it holds no series with that id"
     ));
     assert!(fake
         .requests()

@@ -95,10 +95,10 @@ impl<M: Music> Catalogue for Curator<M> {
                 quality_profile,
             })
             .ok_or_else(|| {
-                self.servarr.endpoint().refused(&format!(
-                    "{} has no root folder or no quality profile configured yet",
-                    kind.noun()
-                ))
+                self.servarr.endpoint().refused_in_parts(&[
+                    kind.noun(),
+                    " has no root folder or no quality profile configured yet",
+                ])
             })
     }
 

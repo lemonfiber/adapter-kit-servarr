@@ -159,7 +159,7 @@ async fn a_client_in_a_protocol_it_files_no_client_for_is_refused_before_anythin
         .register_download_client(&client("deluge", Credential::ApiKey("k".to_owned())))
         .await;
     assert!(matches!(refused, Err(Failure::Unsupported { detail, .. })
-        if detail == "it files no download client spoken to as deluge"));
+        if detail == "it files no download client but SABnzbd, NZBGet, qBittorrent and Transmission"));
     assert!(asked(&fake).is_empty());
 }
 

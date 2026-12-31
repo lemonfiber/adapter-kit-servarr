@@ -91,7 +91,7 @@ impl<M: Music> Curator<M> {
         entry
             .get_mut(FIELDS)
             .and_then(Value::as_array_mut)
-            .ok_or_else(|| self.servarr.endpoint().refused(NO_SETTINGS))
+            .ok_or_else(|| self.servarr.endpoint().refused_itself(NO_SETTINGS))
     }
 
     async fn held_indexers(&self) -> Result<Vec<Entry>, Failure> {
@@ -150,7 +150,7 @@ impl<M: Music> PullsIndexers for Curator<M> {
         let id = entry
             .get(ID)
             .and_then(Value::as_i64)
-            .ok_or_else(|| self.servarr.endpoint().refused(UNNAMED))?;
+            .ok_or_else(|| self.servarr.endpoint().refused_itself(UNNAMED))?;
         switched(&mut entry, true);
         set_field(self.settings(&mut entry)?, API_KEY, Some(&aggregator.key));
         self.servarr

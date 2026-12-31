@@ -111,7 +111,7 @@ async fn a_profile_this_service_lacks_is_refused_rather_than_guessed() {
         .carry(Record::Artist, &following(Some("Lossless"), "{}"))
         .await;
     assert!(matches!(refused, Err(Failure::Refused { detail, .. })
-        if detail == "no quality profile called Lossless"));
+        if detail == "it holds no quality profile of the name the record was carried with"));
     assert_eq!(asked(&fake), [api("/qualityprofile")]);
 }
 

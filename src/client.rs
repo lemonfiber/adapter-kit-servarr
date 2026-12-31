@@ -24,6 +24,11 @@ const PING: &str = "/ping";
 
 const STATUS: &str = "/system/status";
 
+const NO_KEY: &str = "this adapter could not read its key for the service in upstream.json";
+
+const NOT_SPOKEN: &str =
+    "it does not serve what was asked of it; it may be a release this adapter does not speak";
+
 /// A client for one Servarr service, presenting the key `held` supplies on every call.
 pub struct Servarr {
     endpoint: Endpoint,
@@ -76,11 +81,20 @@ impl Servarr {
 
     /// Something the service does not do, for `detail`.
     #[must_use]
-    pub fn unsupported(&self, detail: &str) -> Failure {
-        Failure::Unsupported {
-            service: self.service.clone(),
-            detail: detail.to_owned(),
-            behind: None,
+    pub fn unsupported(&self, detail: &'static str) -> Failure {
+        self.unsupported_in_parts(&[detail])
+    }
+
+    /// Something the service does not do, for the sentence `parts` make together.
+    #[must_use]
+    pub fn unsupported_in_parts(&self, parts: &[&'static str]) -> Failure {
+        match self.endpoint.refused_in_parts(parts) {
+            Failure::Refused { service, detail } => Failure::Unsupported {
+                service,
+                detail,
+                behind: None,
+            },
+            other => other,
         }
     }
 
@@ -106,12 +120,9 @@ impl Servarr {
     ///
     /// No key held, in words that name no part of one.
     pub fn key(&self) -> Result<String, Failure> {
-        self.held.key().map_err(|why| {
-            self.endpoint.refused(&format!(
-                "this adapter holds no key for {}: {why}",
-                self.service
-            ))
-        })
+        self.held
+            .key()
+            .map_err(|_| self.endpoint.refused_itself(NO_KEY))
     }
 
     /// `path` under the versioned API asked with `method` and `body`, a versioned prefix
@@ -128,7 +139,7 @@ impl Servarr {
     ) -> Result<Response, Failure> {
         let response = self.sent(method, path, body).await?;
         if response.status == NOT_SERVED {
-            return Err(self.not_served(path));
+            return Err(self.unsupported(NOT_SPOKEN));
         }
         Ok(said_as_one(response))
     }
@@ -153,13 +164,6 @@ impl Servarr {
             deadline: None,
         };
         self.endpoint.send(&request).await
-    }
-
-    fn not_served(&self, path: &str) -> Failure {
-        self.unsupported(&format!(
-            "there is no /api/v{}{path}; it may be a release this adapter does not speak",
-            self.version
-        ))
     }
 
     /// `path` under the versioned API asked with `method` and `body`, and taken.
@@ -207,7 +211,7 @@ impl Servarr {
     ) -> Result<Option<T>, Failure> {
         let response = self.sent(Method::Get, path, None).await?;
         if response.status == NOT_SERVED {
-            return self.holding_nothing_at(path).await.map(|()| None);
+            return self.holding_nothing().await.map(|()| None);
         }
         self.endpoint
             .decode(&said_as_one(response), &format!("{what} could not be read"))
@@ -224,15 +228,15 @@ impl Servarr {
     pub async fn removed(&self, path: &str) -> Result<(), Failure> {
         let response = self.sent(Method::Delete, path, None).await?;
         if response.status == NOT_SERVED {
-            return self.holding_nothing_at(path).await;
+            return self.holding_nothing().await;
         }
         self.endpoint.expect_success(&said_as_one(response))
     }
 
-    async fn holding_nothing_at(&self, path: &str) -> Result<(), Failure> {
+    async fn holding_nothing(&self) -> Result<(), Failure> {
         let status = self.sent(Method::Get, STATUS, None).await?;
         if status.status == NOT_SERVED {
-            Err(self.not_served(path))
+            Err(self.unsupported(NOT_SPOKEN))
         } else {
             Ok(())
         }
@@ -254,7 +258,7 @@ impl Servarr {
         if name.is_empty() || status.version.is_empty() {
             return Err(self
                 .endpoint
-                .refused("the service named neither itself nor its version"));
+                .refused_itself("the service named neither itself nor its version"));
         }
         Ok(Identity {
             name,

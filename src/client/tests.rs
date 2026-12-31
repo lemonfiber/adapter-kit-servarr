@@ -38,7 +38,7 @@ async fn without_a_key_nothing_is_asked_and_the_refusal_says_why() {
         .ask(Method::Get, "/system/status", None)
         .await;
     assert!(matches!(refused, Err(Failure::Refused { detail, .. })
-        if detail == "this adapter holds no key for sonarr: upstream.json could not be read: not found"));
+        if detail == "this adapter could not read its key for the service in upstream.json"));
     assert!(asked(&http).is_empty());
 }
 
@@ -64,7 +64,7 @@ async fn a_versioned_prefix_it_does_not_serve_is_a_release_it_does_not_speak() {
     let fake = Fake::always(Answer::reply(404, ""));
     let refused = servarr(&fake).ask(Method::Get, "/rootfolder", None).await;
     assert!(matches!(refused, Err(Failure::Unsupported { detail, .. })
-        if detail == "there is no /api/v3/rootfolder; it may be a release this adapter does not speak"));
+        if detail == "it does not serve what was asked of it; it may be a release this adapter does not speak"));
 }
 
 #[tokio::test]
@@ -151,7 +151,7 @@ async fn nothing_held_at_a_path_is_none_while_its_versioned_prefix_is_served() {
     assert!(matches!(
         servarr(&fake).find::<serde_json::Value>("/series/4", "the title").await,
         Err(Failure::Unsupported { detail, .. })
-            if detail == "there is no /api/v3/series/4; it may be a release this adapter does not speak"
+            if detail == "it does not serve what was asked of it; it may be a release this adapter does not speak"
     ));
 
     let fake = Fake::by_path(vec![("/series/4", Answer::reply(404, ""))]);
@@ -188,7 +188,7 @@ async fn a_path_is_removed_or_found_holding_nothing_while_its_versioned_prefix_i
     assert!(matches!(
         servarr(&fake).removed("/downloadclient/7").await,
         Err(Failure::Unsupported { detail, .. })
-            if detail == "there is no /api/v3/downloadclient/7; it may be a release this adapter does not speak"
+            if detail == "it does not serve what was asked of it; it may be a release this adapter does not speak"
     ));
 
     let fake = Fake::always(Answer::reply(400, r#"{"message":"in use"}"#));

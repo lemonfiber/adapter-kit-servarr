@@ -180,11 +180,11 @@ impl<M: Music> Curator<M> {
     fn own(&self, id: &CuratorId) -> Result<i64, Failure> {
         id.as_str()
             .parse::<i64>()
-            .map_err(|_| self.servarr.endpoint().refused(NOT_ITS_ID))
+            .map_err(|_| self.servarr.endpoint().refused_itself(NOT_ITS_ID))
     }
 
-    fn files_no(&self, noun: &str) -> Failure {
-        self.servarr.unsupported(&format!("it files no {noun}"))
+    fn files_no(&self, noun: &'static str) -> Failure {
+        self.servarr.unsupported_in_parts(&["it files no ", noun])
     }
 
     fn holding(&self, record: Record) -> Result<Record, Failure> {
@@ -193,7 +193,7 @@ impl<M: Music> Curator<M> {
         } else {
             Err(self
                 .servarr
-                .unsupported(&format!("it holds no {}", record.plural())))
+                .unsupported_in_parts(&["it holds no ", record.plural()]))
         }
     }
 }
