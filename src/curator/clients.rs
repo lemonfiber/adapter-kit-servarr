@@ -25,6 +25,9 @@ pub(super) const VALUE: &str = "value";
 
 const PRIORITY: u8 = 1;
 
+const FILES_NO_SUCH_CLIENT: &str =
+    "it files no download client but SABnzbd, NZBGet, qBittorrent and Transmission";
+
 struct Filed {
     spoken: ApiKind,
     implementation: &'static str,
@@ -124,7 +127,7 @@ impl<M: Music> Client for Curator<M> {
             return Err(self
                 .servarr
                 .endpoint()
-                .refused("the download client has no settings to put back"));
+                .refused_itself("the download client has no settings to put back"));
         };
         set_field(fields, field, value);
         self.servarr
@@ -199,7 +202,7 @@ impl<M: Music> Curator<M> {
         id.parse::<i64>().map_err(|_| {
             self.servarr
                 .endpoint()
-                .refused("the download client's id is not one this service assigns")
+                .refused_itself("the download client's id is not one this service assigns")
         })
     }
 
@@ -218,10 +221,7 @@ impl<M: Music> Curator<M> {
             completed: _,
         } = client;
         let Some(filed) = FILED.iter().find(|filed| filed.spoken.name() == protocol.0) else {
-            return Err(self.servarr.unsupported(&format!(
-                "it files no download client spoken to as {}",
-                protocol.0
-            )));
+            return Err(self.servarr.unsupported(FILES_NO_SUCH_CLIENT));
         };
         let mut fields = vec![
             serde_json::json!({ NAME: "host", VALUE: host }),

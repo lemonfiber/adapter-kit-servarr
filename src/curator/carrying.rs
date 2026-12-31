@@ -58,10 +58,11 @@ impl<M: Music> Carrying for Curator<M> {
     async fn carry(&self, kind: Record, item: &Carried) -> Result<(), Failure> {
         let kind = self.holding(kind)?;
         let Ok(Value::Object(mut body)) = serde_json::from_str::<Value>(&item.rest) else {
-            return Err(self.servarr.endpoint().refused(&format!(
-                "a carried record of {} could not be read back",
-                kind.plural()
-            )));
+            return Err(self.servarr.endpoint().refused_in_parts(&[
+                "a carried record of ",
+                kind.plural(),
+                " could not be read back",
+            ]));
         };
         for field in [ID_FIELD, PROFILE_FIELD, FOLDER_FIELD] {
             body.remove(field);
@@ -103,9 +104,9 @@ impl<M: Music> Curator<M> {
             .find(|(_, name)| name == wanted)
             .map(|(id, _)| id)
             .ok_or_else(|| {
-                self.servarr
-                    .endpoint()
-                    .refused(&format!("no quality profile called {wanted}"))
+                self.servarr.endpoint().refused_itself(
+                    "it holds no quality profile of the name the record was carried with",
+                )
             })
     }
 }

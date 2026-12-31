@@ -241,7 +241,7 @@ async fn an_album_it_does_not_hold_is_refused_and_not_searched() {
     ]);
     assert!(matches!(
         music(&fake).search(TitleKind::Music, &CuratorId::from(9)).await,
-        Err(Failure::Refused { detail, .. }) if detail == "it holds no album as 9"
+        Err(Failure::Refused { detail, .. }) if detail == "it holds no album with that id"
     ));
     assert!(!fake.asked_for("/command"));
 }

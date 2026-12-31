@@ -77,12 +77,12 @@ impl<M: Music> Curator<M> {
             .ok_or_else(|| {
                 self.servarr
                     .endpoint()
-                    .refused(&format!("it holds no queue entry {id}"))
+                    .refused_itself("it holds no such queue entry")
             })?;
         let release = self.release_of(&record).await?.ok_or_else(|| {
             self.servarr
                 .endpoint()
-                .refused(&format!("its history holds no grab of queue entry {id}"))
+                .refused_itself("its history holds no grab of that queue entry")
         })?;
         self.servarr
             .done(

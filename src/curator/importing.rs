@@ -33,13 +33,12 @@ impl<M: Music> Importing for Curator<M> {
             return Err(self
                 .servarr
                 .endpoint()
-                .refused("the media-management settings were not an object"));
+                .refused_itself("the media-management settings were not an object"));
         };
         let Some(id) = fields.get(ID_FIELD).and_then(serde_json::Value::as_i64) else {
-            return Err(self
-                .servarr
-                .endpoint()
-                .refused("the media-management settings carry no id to write them back to"));
+            return Err(self.servarr.endpoint().refused_itself(
+                "the media-management settings carry no id to write them back to",
+            ));
         };
         fields.insert(HARDLINKS_FIELD.to_owned(), hardlink.into());
         self.servarr

@@ -54,7 +54,7 @@ impl<M: Music> Fulfilling for Curator<M> {
                 TitleResource::deserialize(Value::Object(held)).map_err(|_| {
                     self.servarr
                         .endpoint()
-                        .refused("the title it holds could not be read")
+                        .refused_itself("the title it holds could not be read")
                 })?,
             ),
             None => self.looked_up(kind, reference).await?,
@@ -196,9 +196,11 @@ impl<M: Music> Curator<M> {
     async fn holding_title(&self, filed: Filed, id: i64) -> Result<Value, Failure> {
         let held: Option<Value> = self.servarr.find(&titled(filed, id), THE_TITLE).await?;
         held.ok_or_else(|| {
-            self.servarr
-                .endpoint()
-                .refused(&format!("it holds no {} as {id}", filed.noun()))
+            self.servarr.endpoint().refused_in_parts(&[
+                "it holds no ",
+                filed.noun(),
+                " with that id",
+            ])
         })
     }
 
@@ -221,10 +223,10 @@ impl<M: Music> Curator<M> {
             .iter()
             .any(|profile| profile.id == request.quality_profile)
         {
-            return Err(self.servarr.endpoint().refused(&format!(
-                "it holds no quality profile {}",
-                request.quality_profile
-            )));
+            return Err(self
+                .servarr
+                .endpoint()
+                .refused_itself("it holds no such quality profile"));
         }
         let folders: Vec<FolderResource> =
             self.servarr.read(ROOT_FOLDERS, THE_ROOT_FOLDERS).await?;
@@ -236,17 +238,15 @@ impl<M: Music> Curator<M> {
             .ok_or_else(|| {
                 self.servarr
                     .endpoint()
-                    .refused(&format!("it holds no root folder {}", request.root_folder))
+                    .refused_itself("it holds no such root folder")
             })?;
         let found = self
             .looked_up(kind, request.reference)
             .await?
             .ok_or_else(|| {
-                self.servarr.endpoint().refused(&format!(
-                    "its catalogue holds no {} as {}",
-                    kind.noun(),
-                    request.reference
-                ))
+                self.servarr
+                    .endpoint()
+                    .refused_in_parts(&["its catalogue holds no such ", kind.noun()])
             })?;
         let plan = AddPlan {
             root_folder: folder,
