@@ -1,0 +1,26 @@
+# What this repository implements, one row per requirement (OPS-R74).
+#
+# `done` means this repository's share of the requirement is finished, `partial` that
+# its share is started and not finished, `open` that nothing here meets it yet. A
+# requirement is met only where a searched repository records it `done` and none
+# records it `partial` or `open` (ADR-0065). The release gate and the no-stubs gate
+# read this file; a pull request that changes whether a requirement is met changes its
+# row.
+#
+# A crate the adapters of Sonarr, Radarr, Lidarr and Prowlarr are built on: it speaks for
+# no service of its own and holds no recording, so what those adapters declare and record
+# is theirs.
+
+requirement = [
+  { id = "ARCH-R332", state = "done", evidence = ["src/curator/pulling.rs", "src/curator/pulling/tests.rs::each_newznab_indexer_read_from_is_an_aggregator_with_whether_it_holds_a_key", "src/curator/pulling/tests.rs::nzbhydra2_is_made_switched_off_from_the_curators_own_schema_then_switched_on_untested", "src/curator/pulling/tests.rs::an_aggregator_read_in_another_api_is_one_it_cannot_pull_from_and_nothing_is_asked"] },
+  { id = "ARCH-R414", state = "done", evidence = ["src/curator/filed.rs", "src/curator/filed/tests.rs::the_library_of_music_is_every_album_by_its_own_id_and_the_year_it_came_out", "src/curator/filed/tests.rs::an_album_is_found_by_its_own_title_and_never_by_its_artist", "src/curator/filed/tests.rs::an_album_s_history_is_read_by_its_own_id_and_names_no_part", "src/curator/filed/tests.rs::an_album_s_queue_is_its_own_entries_and_never_another_album_s_by_the_artist", "src/curator/filed/tests.rs::an_album_has_no_parts_and_nothing_is_asked_for_them", "src/curator/filed/tests.rs::a_stuck_album_is_named_by_its_own_title_under_its_own_id", "src/curator/filed/tests.rs::the_titles_of_music_are_its_albums_each_by_its_own_id_with_its_track_files", "src/curator/filed/tests.rs::what_it_downloads_of_music_is_each_album_s_queue_entry", "src/curator/filed/tests.rs::the_releases_probed_for_music_are_those_of_its_first_wanted_album", "src/curator/filed/tests.rs::a_kind_it_does_not_file_is_refused_as_unsupported_before_anything_is_asked"] },
+  { id = "ARCH-R415", state = "done", evidence = ["src/curator/pulling.rs::NO_PULL", "src/curator/pulling/tests.rs::a_curator_reading_nzbhydra2_at_every_search_has_nothing_to_read_again"] },
+  { id = "ARCH-R477", state = "done", evidence = ["src/curator/scoring.rs", "src/curator/scoring/tests.rs::every_format_and_each_profiles_scores_are_read_by_name", "src/curator/scoring/tests.rs::a_format_is_removed_by_its_id", "src/curator/scoring/tests.rs::a_release_is_matched_against_the_formats_and_the_profile_of_what_it_parses_as", "src/curator/scoring/tests.rs::a_curator_of_music_reads_removes_and_matches_as_the_others_do"] },
+  { id = "ARCH-R491", state = "done", evidence = ["src/curator/pipeline.rs", "src/curator/pipeline/tests.rs::the_library_says_whether_a_file_of_each_item_is_on_disk_as_its_upstream_counts_them"] },
+  { id = "ARCH-R493", state = "done", evidence = ["src/curator/pipeline.rs", "src/curator/pipeline/tests.rs::the_library_answers_each_items_catalogue_reference_where_the_curator_holds_one", "src/curator/pipeline/tests.rs::the_pinned_curators_answer_a_series_by_its_tvdb_id_and_a_film_by_its_tmdb_id", "src/curator/pipeline/tests.rs::an_album_answers_no_catalogue_reference"] },
+  { id = "ARCH-R921", state = "done", evidence = ["src/curator/clients.rs", "src/curator/clients/tests.rs::a_client_handed_the_folder_its_downloads_complete_in_is_saved_without_it", "src/curator/clients/tests.rs::the_clients_it_holds_are_read_by_where_they_are_reached"] },
+  { id = "ARCH-R954", state = "done", evidence = ["src/curator/fulfilling.rs", "src/curator/pipeline.rs", "src/curator/clearing.rs", "src/curator/fulfilling/tests.rs::an_id_that_is_not_a_servarr_integer_is_refused_before_anything_is_asked", "src/curator/fulfilling/tests.rs::a_title_it_holds_is_answered_by_its_id_and_one_it_does_not_hold_is_none", "src/curator/clearing/tests.rs::a_curator_of_another_kind_or_an_id_not_its_own_is_refused_before_anything_is_asked"] },
+  { id = "F14-R31", state = "done", evidence = ["src/curator/clients.rs", "src/curator/clients/tests.rs::each_client_signed_in_to_is_posted_as_its_own_implementation_and_group"] },
+  { id = "H3-R4", state = "done", evidence = ["src/curator/scoring.rs", "src/curator/scoring/tests.rs::every_format_and_each_profiles_scores_are_read_by_name"] },
+  { id = "H3-R12", state = "done", evidence = ["src/curator/scoring.rs", "src/curator/scoring/tests.rs::a_release_is_matched_against_the_formats_and_the_profile_of_what_it_parses_as"] },
+]
