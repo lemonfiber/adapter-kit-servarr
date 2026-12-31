@@ -80,6 +80,7 @@ impl Servarr {
         Failure::Unsupported {
             service: self.service.clone(),
             detail: detail.to_owned(),
+            behind: None,
         }
     }
 
